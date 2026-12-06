@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#12b7f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>消息</title>
+<style>
+  :root { --qq: #12b7f5; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
+                 "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    background: #f2f3f5;
+    color: #222;
+    -webkit-font-smoothing: antialiased;
+  }
+  .hidden { display: none !important; }
+
+  /* ============ 一、诱饵页（假 QQ 聊天） ============ */
+  #bait {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    background: #f2f3f5;
+  }
+
+  /* 顶栏 */
+  .bar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+    background: var(--qq);
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0,0,0,.12);
+    z-index: 2;
+  }
+  .bar .back { font-size: 26px; line-height: 1; margin-top: -4px; opacity: .9; }
+  .bar .name { flex: 1; }
+  .bar .online { font-size: 12px; font-weight: 400; opacity: .85; }
+
+  /* 聊天区 */
+  .chat {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 18px 14px 28px;
+    display: flex; flex-direction: column; gap: 16px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .time { text-align: center; font-size: 12px; color: #9a9a9a; }
+
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .avatar {
+    width: 40px; height: 40px; flex: 0 0 40px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #12b7f5, #4dd0e1);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 21px;
+    box-shadow: 0 2px 6px rgba(18,183,245,.3);
+  }
+  .bubble {
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    max-width: 74%;
+    font-size: 15px;
+    line-height: 1.55;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    animation: pop .28s cubic-bezier(.2,.9,.3,1.3) both;
+  }
+  @keyframes pop {
+    from { transform: scale(.85); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  /* 文件气泡 */
+  .file-bubble {
+    display: flex; align-items: center; gap: 12px;
+    width: 232px; max-width: 74vw;
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    animation: pop .28s cubic-bezier(.2,.9,.3,1.3) both;
+    animation-delay: .5s;
+  }
+  .file-icon {
+    width: 44px; height: 44px; flex: 0 0 44px;
+    border-radius: 8px;
+    background: #fff2e8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  .file-meta { min-width: 0; }
+  .file-name {
+    font-size: 14px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .file-size { font-size: 12px; color: #9a9a9a; margin-top: 4px; }
+
+  .tip { text-align: center; font-size: 12px; color: #b0b0b0; }
+
+  /* 底部按钮 */
+  .cta {
+    flex: 0 0 auto;
+    padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid #e8e8e8;
+  }
+  #goBtn {
+    width: 100%; height: 50px;
+    border: 0; border-radius: 25px;
+    background: linear-gradient(90deg, #12b7f5, #0d9fe0);
+    color: #fff;
+    font-size: 17px; font-weight: 600; letter-spacing: .5px;
+    box-shadow: 0 6px 18px rgba(18,183,245,.35);
+    animation: breathe 1.8s ease-in-out infinite;
+    transition: transform .12s;
+    cursor: pointer;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.03); }
+  }
+  #goBtn:active { transform: scale(.96); animation: none; }
+
+  /* 隐藏的文件选择器 */
+  #fileInput {
+    position: absolute;
+    width: 1px; height: 1px;
+    opacity: 0; overflow: hidden;
+    pointer-events: none;
+    top: 0; left: 0;
+  }
+
+  /* ============ 二、全屏播放器 ============ */
+  #player {
+    position: fixed; inset: 0;
+    background: #000;
+    z-index: 9999;
+    overflow: hidden;
+  }
+
+  /* 关键：等比放大裁剪，铺满整个屏幕 */
+  #vid {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    background: #000;
+    display: block;
+  }
+
+  /* 自动播放被拦截时的手动播放按钮 */
+  #playFallback {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 88px; height: 88px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.85);
+    background: rgba(0,0,0,.45);
+    color: #fff; font-size: 34px; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    padding-left: 6px;
+    z-index: 3;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+  }
+
+  /* 播放结束后的控制条 */
+  #controls {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    display: flex; gap: 12px; justify-content: center;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, rgba(0,0,0,.8));
+    z-index: 4;
+  }
+  #controls button {
+    flex: 1; max-width: 170px; height: 46px;
+    border-radius: 23px;
+    border: 1px solid rgba(255,255,255,.45);
+    background: rgba(255,255,255,.14);
+    color: #fff;
+    font-size: 15px;
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+  }
+  #controls button:active { background: rgba(255,255,255,.3); }
+</style>
+</head>
+<body>
+
+<!-- ==================== 诱饵页 ==================== -->
+<div id="bait">
+  <div class="bar">
+    <span class="back">‹</span>
+    <span class="name">小明</span>
+    <span class="online">在线</span>
+  </div>
+
+  <div class="chat">
+    <div class="time">今天 20:24</div>
+
+    <div class="msg">
+      <div class="avatar">🙂</div>
+      <div class="bubble">在吗？</div>
+    </div>
+
+    <div class="msg">
+      <div class="avatar">🙂</div>
+      <div class="bubble">给你发了个好东西，快看看 👇</div>
+    </div>
+
+    <div class="msg">
+      <div class="avatar">🙂</div>
+      <div class="file-bubble">
+        <div class="file-icon">🎁</div>
+        <div class="file-meta">
+          <div class="file-name">惊喜大礼包.mp4</div>
+          <div class="file-size">4.28 MB</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tip">对方撤回了一条消息</div>
+  </div>
+
+  <div class="cta">
+    <button id="goBtn">查看文件</button>
+  </div>
+</div>
+
+<!-- 隐藏的文件选择器（手机相册 / 文件管理） -->
+<input type="file" id="fileInput" accept="video/*">
+
+<!-- ==================== 全屏播放器 ==================== -->
+<div id="player" class="hidden">
+  <video id="vid"
+         playsinline
+         webkit-playsinline
+         x5-playsinline
+         preload="auto"
+         disablepictureinpicture
+         controlslist="nodownload"></video>
+
+  <button id="playFallback" class="hidden">▶</button>
+
+  <div id="controls" class="hidden">
+    <button id="replayBtn">重播</button>
+    <button id="reselectBtn">换一个视频</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var goBtn    = document.getElementById('goBtn');
+  var fileInput= document.getElementById('fileInput');
+  var player   = document.getElementById('player');
+  var vid      = document.getElementById('vid');
+  var fallback = document.getElementById('playFallback');
+  var controls = document.getElementById('controls');
+  var replayBtn= document.getElementById('replayBtn');
+  var reselect = document.getElementById('reselectBtn');
+
+  var objectUrl = null;   // 当前视频的 blob 地址
+
+  /* ---------- 1. 点击诱饵按钮 ---------- */
+  goBtn.addEventListener('click', function () {
+    if (vid.src) {
+      // 已经选过视频，直接开播
+      startPlayback();
+    } else {
+      // 第一次：打开手机文件选择
+      fileInput.value = '';
+      fileInput.click();
+    }
+  });
+
+  /* ---------- 2. 选中视频文件 ---------- */
+  fileInput.addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+
+    vid.src = objectUrl;
+    vid.load();
+
+    startPlayback();
+  });
+
+  /* ---------- 3. 开始播放（有声） ---------- */
+  function startPlayback() {
+    player.classList.remove('hidden');
+    controls.classList.add('hidden');
+    fallback.classList.add('hidden');
+
+    // 确保有声音
+    vid.muted  = false;
+    vid.volume = 1;
+
+    try { vid.currentTime = 0; } catch (err) {}
+
+    var p = vid.play();
+
+    if (p && typeof p.catch === 'function') {
+      p.catch(function () {
+        // 浏览器拦截了自动播放（常见于 iOS），显示手动播放按钮
+        fallback.classList.remove('hidden');
+      });
+    }
+  }
+
+  /* ---------- 4. 手动播放按钮 ---------- */
+  fallback.addEventListener('click', function (e) {
+    e.stopPropagation();
+    fallback.classList.add('hidden');
+    vid.muted  = false;
+    vid.volume = 1;
+    vid.play().catch(function () {});
+  });
+
+  /* ---------- 5. 播放状态监听 ---------- */
+  vid.addEventListener('playing', function () {
+    fallback.classList.add('hidden');
+    controls.classList.add('hidden');
+  });
+
+  vid.addEventListener('ended', function () {
+    controls.classList.remove('hidden');
+  });
+
+  /* ---------- 6. 点画面显示 / 隐藏控制条 ---------- */
+  player.addEventListener('click', function (e) {
+    if (e.target.closest('button')) return;
+    if (vid.ended || vid.paused) {
+      controls.classList.toggle('hidden');
+    }
+  });
+
+  /* ---------- 7. 重播 ---------- */
+  replayBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    controls.classList.add('hidden');
+    startPlayback();
+  });
+
+  /* ---------- 8. 换一个视频 ---------- */
+  reselect.addEventListener('click', function (e) {
+    e.stopPropagation();
+    controls.classList.add('hidden');
+    player.classList.add('hidden');
+    vid.pause();
+    fileInput.value = '';
+    fileInput.click();
+  });
+
+  /* ---------- 9. 页面切后台时暂停，省电 ---------- */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && !vid.paused) {
+      vid.pause();
+      if (!player.classList.contains('hidden')) {
+        controls.classList.remove('hidden');
+      }
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
