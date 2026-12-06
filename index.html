@@ -3,375 +3,766 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#12b7f5">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>消息</title>
+<meta name="theme-color" content="#14121f">
+<title>魔物娘牧场 · Monster Girl Ranch</title>
 <style>
-  :root { --qq: #12b7f5; }
-
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC",
-                 "Helvetica Neue", "Microsoft YaHei", sans-serif;
-    background: #f2f3f5;
-    color: #222;
-    -webkit-font-smoothing: antialiased;
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #14121f;
   }
-  .hidden { display: none !important; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #eee;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
 
-  /* ============ 一、诱饵页（假 QQ 聊天） ============ */
-  #bait {
+  /* ============ 竖屏提示 ============ */
+  #rotate {
+    display: none;
+    position: fixed; inset: 0;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px;
+    background: radial-gradient(circle at 50% 40%, #2a2148, #100e1c 70%);
+    color: #cfc8ea; text-align: center; z-index: 999;
+    padding: 24px;
+  }
+  .rot-phone { font-size: 58px; animation: tilt 2.2s ease-in-out infinite; }
+  @keyframes tilt {
+    0%, 45%, 100% { transform: rotate(0deg); }
+    65%, 85% { transform: rotate(90deg); }
+  }
+  .rot-text { font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+  .rot-sub { font-size: 12px; color: #7a7296; letter-spacing: 2px; }
+
+  @media (orientation: portrait) {
+    #app { display: none !important; }
+    #rotate { display: flex; }
+  }
+
+  /* ============ 主容器 ============ */
+  #app {
     position: fixed; inset: 0;
     display: flex; flex-direction: column;
-    background: #f2f3f5;
-  }
-
-  /* 顶栏 */
-  .bar {
-    flex: 0 0 auto;
-    display: flex; align-items: center; gap: 10px;
-    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
-    background: var(--qq);
-    color: #fff;
-    font-size: 17px;
-    font-weight: 600;
-    box-shadow: 0 1px 4px rgba(0,0,0,.12);
-    z-index: 2;
-  }
-  .bar .back { font-size: 26px; line-height: 1; margin-top: -4px; opacity: .9; }
-  .bar .name { flex: 1; }
-  .bar .online { font-size: 12px; font-weight: 400; opacity: .85; }
-
-  /* 聊天区 */
-  .chat {
-    flex: 1 1 auto;
-    overflow-y: auto;
-    padding: 18px 14px 28px;
-    display: flex; flex-direction: column; gap: 16px;
-    -webkit-overflow-scrolling: touch;
-  }
-  .time { text-align: center; font-size: 12px; color: #9a9a9a; }
-
-  .msg { display: flex; gap: 10px; align-items: flex-start; }
-  .avatar {
-    width: 40px; height: 40px; flex: 0 0 40px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #12b7f5, #4dd0e1);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 21px;
-    box-shadow: 0 2px 6px rgba(18,183,245,.3);
-  }
-  .bubble {
-    background: #fff;
-    border-radius: 10px;
-    padding: 10px 14px;
-    max-width: 74%;
-    font-size: 15px;
-    line-height: 1.55;
-    box-shadow: 0 1px 2px rgba(0,0,0,.06);
-    animation: pop .28s cubic-bezier(.2,.9,.3,1.3) both;
-  }
-  @keyframes pop {
-    from { transform: scale(.85); opacity: 0; }
-    to   { transform: scale(1);   opacity: 1; }
-  }
-
-  /* 文件气泡 */
-  .file-bubble {
-    display: flex; align-items: center; gap: 12px;
-    width: 232px; max-width: 74vw;
-    background: #fff;
-    border-radius: 10px;
-    padding: 12px;
-    box-shadow: 0 1px 2px rgba(0,0,0,.06);
-    animation: pop .28s cubic-bezier(.2,.9,.3,1.3) both;
-    animation-delay: .5s;
-  }
-  .file-icon {
-    width: 44px; height: 44px; flex: 0 0 44px;
-    border-radius: 8px;
-    background: #fff2e8;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px;
-  }
-  .file-meta { min-width: 0; }
-  .file-name {
-    font-size: 14px; font-weight: 500;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .file-size { font-size: 12px; color: #9a9a9a; margin-top: 4px; }
-
-  .tip { text-align: center; font-size: 12px; color: #b0b0b0; }
-
-  /* 底部按钮 */
-  .cta {
-    flex: 0 0 auto;
-    padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
-    background: #fff;
-    border-top: 1px solid #e8e8e8;
-  }
-  #goBtn {
-    width: 100%; height: 50px;
-    border: 0; border-radius: 25px;
-    background: linear-gradient(90deg, #12b7f5, #0d9fe0);
-    color: #fff;
-    font-size: 17px; font-weight: 600; letter-spacing: .5px;
-    box-shadow: 0 6px 18px rgba(18,183,245,.35);
-    animation: breathe 1.8s ease-in-out infinite;
-    transition: transform .12s;
-    cursor: pointer;
-  }
-  @keyframes breathe {
-    0%, 100% { transform: scale(1); }
-    50%      { transform: scale(1.03); }
-  }
-  #goBtn:active { transform: scale(.96); animation: none; }
-
-  /* 隐藏的文件选择器 */
-  #fileInput {
-    position: absolute;
-    width: 1px; height: 1px;
-    opacity: 0; overflow: hidden;
-    pointer-events: none;
-    top: 0; left: 0;
-  }
-
-  /* ============ 二、全屏播放器 ============ */
-  #player {
-    position: fixed; inset: 0;
-    background: #000;
-    z-index: 9999;
+    background:
+      radial-gradient(120% 90% at 18% 0%, rgba(120,80,220,.35) 0%, transparent 58%),
+      radial-gradient(110% 90% at 92% 100%, rgba(40,140,180,.28) 0%, transparent 60%),
+      linear-gradient(180deg, #1b1533 0%, #120f22 100%);
     overflow: hidden;
   }
 
-  /* 关键：等比放大裁剪，铺满整个屏幕 */
-  #vid {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    object-position: center center;
-    background: #000;
-    display: block;
+  /* ============ 顶栏 ============ */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    height: clamp(38px, 8.5vh, 62px);
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .brand {
+    font-size: clamp(12px, 2.2vmin, 19px);
+    font-weight: 800;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffd166, #ff8fab, #a78bfa);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+    white-space: nowrap;
+  }
+  .coins {
+    display: flex; align-items: center; gap: 6px;
+    font-size: clamp(12px, 2.1vmin, 17px);
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 99px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.12);
+    color: #ffe3a3;
   }
 
-  /* 自动播放被拦截时的手动播放按钮 */
-  #playFallback {
-    position: absolute; left: 50%; top: 50%;
-    transform: translate(-50%, -50%);
-    width: 88px; height: 88px;
-    border-radius: 50%;
-    border: 2px solid rgba(255,255,255,.85);
-    background: rgba(0,0,0,.45);
-    color: #fff; font-size: 34px; line-height: 1;
-    display: flex; align-items: center; justify-content: center;
-    padding-left: 6px;
-    z-index: 3;
-    cursor: pointer;
-    backdrop-filter: blur(4px);
+  /* ============ 主区域 ============ */
+  .main {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+    padding: 0 12px;
+    gap: 12px;
   }
 
-  /* 播放结束后的控制条 */
-  #controls {
-    position: absolute; left: 0; right: 0; bottom: 0;
-    display: flex; gap: 12px; justify-content: center;
-    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, rgba(0,0,0,.8));
-    z-index: 4;
+  /* --- 舞台 --- */
+  .stage {
+    position: relative;
+    flex: 0 0 43%;
+    min-width: 0;
+    display: flex; align-items: flex-end; justify-content: center;
+    overflow: hidden;
   }
-  #controls button {
-    flex: 1; max-width: 170px; height: 46px;
-    border-radius: 23px;
-    border: 1px solid rgba(255,255,255,.45);
-    background: rgba(255,255,255,.14);
+  .glow {
+    position: absolute; left: 50%; bottom: -6%;
+    width: 82%; height: 86%;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse at 50% 72%, rgba(168,130,255,.38), transparent 68%);
+    filter: blur(14px);
+    pointer-events: none;
+  }
+  .girl-slot {
+    position: relative;
+    height: 100%;
+    display: flex; align-items: flex-end; justify-content: center;
+    transform-origin: bottom center;
+    z-index: 2;
+  }
+  .girl-slot.bounce { animation: bounceAnim .45s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes bounceAnim {
+    0%   { transform: translateY(0) scale(1); }
+    32%  { transform: translateY(-10px) scale(1.045); }
+    62%  { transform: translateY(1px) scale(.975); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .breathe {
+    height: 100%;
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: breathe 3.4s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1, 1); }
+    50%      { transform: scale(1.014, .986); }
+  }
+  .breathe svg { height: 100%; width: auto; max-width: 100%; display: block; }
+
+  /* --- 侧面板 --- */
+  .panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex; flex-direction: column;
+    gap: clamp(5px, 1.1vh, 12px);
+    padding: clamp(6px, 1.4vh, 14px) 0;
+  }
+  .title-row {
+    display: flex; align-items: baseline; gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title-row h1 {
+    margin: 0;
+    font-size: clamp(14px, 2.5vmin, 23px);
+    letter-spacing: .5px;
     color: #fff;
-    font-size: 15px;
-    backdrop-filter: blur(8px);
-    cursor: pointer;
   }
-  #controls button:active { background: rgba(255,255,255,.3); }
+  .title-row span {
+    font-size: clamp(9px, 1.5vmin, 13px);
+    color: #9b93b8;
+  }
+
+  /* 进度条 */
+  .bars { display: flex; flex-direction: column; gap: clamp(4px, .9vh, 9px); }
+  .bar-row { display: flex; align-items: center; gap: 8px; }
+  .ico {
+    font-size: clamp(11px, 1.9vmin, 17px);
+    width: 1.4em; text-align: center; flex: 0 0 auto;
+  }
+  .bar {
+    flex: 1 1 auto;
+    height: clamp(7px, 1.5vh, 13px);
+    background: rgba(255,255,255,.1);
+    border-radius: 99px;
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.35);
+  }
+  .bar i {
+    display: block; height: 100%; width: 0%;
+    border-radius: 99px;
+    transition: width .35s ease;
+  }
+  .bar.love i { background: linear-gradient(90deg, #ff5f9e, #ffa8c8); box-shadow: 0 0 10px rgba(255,95,158,.6); }
+  .bar.food i { background: linear-gradient(90deg, #ffab3d, #ffd97a); box-shadow: 0 0 10px rgba(255,171,61,.5); }
+  .bar.mood i { background: linear-gradient(90deg, #56c8ff, #a8e6ff); box-shadow: 0 0 10px rgba(86,200,255,.5); }
+  .num {
+    font-size: clamp(9px, 1.5vmin, 12px);
+    color: #b9b2d4;
+    width: 2.6em; text-align: right;
+    font-variant-numeric: tabular-nums;
+    flex: 0 0 auto;
+  }
+
+  /* 对话气泡 */
+  .bubble {
+    background: rgba(255,255,255,.075);
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 14px;
+    padding: clamp(7px, 1.3vh, 13px) clamp(10px, 2vmin, 16px);
+    font-size: clamp(11px, 1.85vmin, 16px);
+    line-height: 1.5;
+    color: #ece7ff;
+    min-height: 2.7em;
+    display: flex; align-items: center;
+    flex: 0 0 auto;
+    backdrop-filter: blur(6px);
+    animation: bubblePop .3s ease;
+  }
+  @keyframes bubblePop {
+    0%   { transform: scale(.96); opacity: .5; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* 操作按钮 */
+  .actions {
+    display: flex; gap: clamp(7px, 1.4vw, 14px);
+    margin-top: auto;
+  }
+  .act {
+    flex: 1 1 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 2px;
+    padding: clamp(6px, 1.1vh, 12px) 0;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.15);
+    background: linear-gradient(180deg, rgba(255,255,255,.15), rgba(255,255,255,.055));
+    color: #fff;
+    font-size: clamp(9px, 1.5vmin, 13px);
+    font-family: inherit;
+    cursor: pointer;
+    transition: transform .1s, background .2s, border-color .2s;
+  }
+  .act:active {
+    transform: scale(.94);
+    background: rgba(255,255,255,.24);
+    border-color: rgba(255,255,255,.4);
+  }
+  .a-ico { font-size: clamp(15px, 2.9vmin, 26px); line-height: 1; }
+  .a-txt { font-weight: 600; }
+
+  /* ============ 底栏 ============ */
+  .bottom {
+    flex: 0 0 auto;
+    height: clamp(54px, 13vh, 94px);
+    display: flex; align-items: center; justify-content: center;
+    gap: clamp(8px, 2vw, 22px);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(0,0,0,.28);
+    border-top: 1px solid rgba(255,255,255,.07);
+  }
+  .mg-btn {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px;
+    background: none; border: 0;
+    color: #cfc8ea;
+    font-family: inherit;
+    font-size: clamp(8px, 1.4vmin, 12px);
+    padding: 3px 10px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .mg-btn:active { transform: scale(.93); background: rgba(255,255,255,.08); }
+  .mg-btn .av {
+    width: clamp(30px, 6.2vmin, 50px);
+    height: clamp(30px, 6.2vmin, 50px);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: clamp(15px, 3vmin, 25px);
+    background: rgba(255,255,255,.11);
+    border: 2px solid transparent;
+    transition: border-color .25s, box-shadow .25s;
+  }
+  .mg-btn.active .av {
+    border-color: #ffd166;
+    box-shadow: 0 0 14px rgba(255,209,102,.7);
+    background: rgba(255,209,102,.16);
+  }
+  .mg-btn.active { color: #ffe3a3; }
+  .mg-btn.locked { opacity: .4; }
+
+  /* ============ 粒子 ============ */
+  .particle {
+    position: absolute;
+    pointer-events: none;
+    z-index: 6;
+    will-change: transform, opacity;
+    animation: floatUp 1.4s cubic-bezier(.15,.75,.35,1) forwards;
+  }
+  @keyframes floatUp {
+    0%   { transform: translate(-50%, -50%) scale(.35); opacity: 0; }
+    18%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { transform: translate(calc(-50% + var(--dx)), calc(-50% - 150px)) scale(.7); opacity: 0; }
+  }
 </style>
 </head>
 <body>
 
-<!-- ==================== 诱饵页 ==================== -->
-<div id="bait">
-  <div class="bar">
-    <span class="back">‹</span>
-    <span class="name">小明</span>
-    <span class="online">在线</span>
-  </div>
-
-  <div class="chat">
-    <div class="time">今天 20:24</div>
-
-    <div class="msg">
-      <div class="avatar">🙂</div>
-      <div class="bubble">在吗？</div>
-    </div>
-
-    <div class="msg">
-      <div class="avatar">🙂</div>
-      <div class="bubble">给你发了个好东西，快看看 👇</div>
-    </div>
-
-    <div class="msg">
-      <div class="avatar">🙂</div>
-      <div class="file-bubble">
-        <div class="file-icon">🎁</div>
-        <div class="file-meta">
-          <div class="file-name">惊喜大礼包.mp4</div>
-          <div class="file-size">4.28 MB</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="tip">对方撤回了一条消息</div>
-  </div>
-
-  <div class="cta">
-    <button id="goBtn">查看文件</button>
-  </div>
+<!-- 竖屏提示 -->
+<div id="rotate">
+  <div class="rot-phone">📱</div>
+  <div class="rot-text">请横屏游玩</div>
+  <div class="rot-sub">ROTATE YOUR DEVICE</div>
 </div>
 
-<!-- 隐藏的文件选择器（手机相册 / 文件管理） -->
-<input type="file" id="fileInput" accept="video/*">
+<!-- 游戏主体 -->
+<div id="app">
+  <header class="topbar">
+    <div class="brand">🐾 魔物娘牧场</div>
+    <div class="coins"><span>🪙</span><b id="coinNum">20</b></div>
+  </header>
 
-<!-- ==================== 全屏播放器 ==================== -->
-<div id="player" class="hidden">
-  <video id="vid"
-         playsinline
-         webkit-playsinline
-         x5-playsinline
-         preload="auto"
-         disablepictureinpicture
-         controlslist="nodownload"></video>
+  <main class="main">
+    <section class="stage" id="stage">
+      <div class="glow"></div>
+      <div class="girl-slot" id="girlSlot"></div>
+    </section>
 
-  <button id="playFallback" class="hidden">▶</button>
+    <aside class="panel">
+      <div class="title-row">
+        <h1 id="gName">史莱姆娘</h1>
+        <span id="gTitle">软软的水滴精</span>
+      </div>
 
-  <div id="controls" class="hidden">
-    <button id="replayBtn">重播</button>
-    <button id="reselectBtn">换一个视频</button>
-  </div>
+      <div class="bars">
+        <div class="bar-row">
+          <span class="ico">💗</span>
+          <div class="bar love"><i id="barLove"></i></div>
+          <span class="num" id="numLove">0</span>
+        </div>
+        <div class="bar-row">
+          <span class="ico">🍰</span>
+          <div class="bar food"><i id="barFood"></i></div>
+          <span class="num" id="numFood">0</span>
+        </div>
+        <div class="bar-row">
+          <span class="ico">✨</span>
+          <div class="bar mood"><i id="barMood"></i></div>
+          <span class="num" id="numMood">0</span>
+        </div>
+      </div>
+
+      <div class="bubble" id="bubble">「……」</div>
+
+      <div class="actions">
+        <button class="act" data-act="pat">
+          <span class="a-ico">✋</span><span class="a-txt">抚摸</span>
+        </button>
+        <button class="act" data-act="feed">
+          <span class="a-ico">🍰</span><span class="a-txt">喂食</span>
+        </button>
+        <button class="act" data-act="talk">
+          <span class="a-ico">💬</span><span class="a-txt">聊天</span>
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="bottom" id="bottomBar"></footer>
 </div>
 
 <script>
 (function () {
   'use strict';
 
-  var goBtn    = document.getElementById('goBtn');
-  var fileInput= document.getElementById('fileInput');
-  var player   = document.getElementById('player');
-  var vid      = document.getElementById('vid');
-  var fallback = document.getElementById('playFallback');
-  var controls = document.getElementById('controls');
-  var replayBtn= document.getElementById('replayBtn');
-  var reselect = document.getElementById('reselectBtn');
-
-  var objectUrl = null;   // 当前视频的 blob 地址
-
-  /* ---------- 1. 点击诱饵按钮 ---------- */
-  goBtn.addEventListener('click', function () {
-    if (vid.src) {
-      // 已经选过视频，直接开播
-      startPlayback();
-    } else {
-      // 第一次：打开手机文件选择
-      fileInput.value = '';
-      fileInput.click();
+  /* ================= 角色数据 ================= */
+  var GIRLS = [
+    {
+      id: 'slime',
+      name: '史莱姆娘',
+      title: '软软的水滴精',
+      avatar: '🟢',
+      ear: 'slime',
+      colors: {
+        hair: '#57d0b8', hairDark: '#3aa890',
+        skin: '#e9fdf7', dress: '#8fe8d5', dressDark: '#5cc9b3',
+        tail: '#57d0b8', horn: '#cfe8ff'
+      },
+      intro: '「咕噜……你、你是新来的主人吗？」',
+      lines: [
+        '咕噜咕噜……好舒服呀～',
+        '再摸摸头嘛，人家最喜欢了！',
+        '今天的水好甜哦！',
+        '唔…身体要化掉了啦～',
+        '史莱姆娘会一直陪着你的！',
+        '要不要一起泡澡呀？嘿嘿…'
+      ]
+    },
+    {
+      id: 'cat',
+      name: '猫耳娘',
+      title: '傲娇的小野猫',
+      avatar: '🐱',
+      ear: 'cat',
+      colors: {
+        hair: '#ffb27a', hairDark: '#e08b52',
+        skin: '#ffeede', dress: '#ffd9a8', dressDark: '#f0b878',
+        tail: '#ffb27a', horn: '#ffe0b8'
+      },
+      intro: '「哼，才、才不是特意在等你呢！」',
+      lines: [
+        '喵…别、别摸耳朵啦！',
+        '哼，我才没有很开心呢！',
+        '……再摸一下也不是不行。',
+        '喵呜～这个好好吃！',
+        '你、你要对我负责哦！',
+        '今天也要陪我玩！'
+      ]
+    },
+    {
+      id: 'dragon',
+      name: '龙娘',
+      title: '懒懒的守护者',
+      avatar: '🐲',
+      ear: 'dragon',
+      colors: {
+        hair: '#9d8bff', hairDark: '#7360e0',
+        skin: '#f3efff', dress: '#c3b6ff', dressDark: '#8f7ff0',
+        tail: '#9d8bff', horn: '#ffd98a'
+      },
+      intro: '「唔…谁把你吵醒的？算了，过来吧。」',
+      lines: [
+        '哈啊……好困，靠过来一点。',
+        '龙的宝物？……大概就是你吧。',
+        '别乱跑，我会保护你的。',
+        '唔…头发被你弄乱了啦。',
+        '你要是敢消失，我就烧了你哦。',
+        '……就这样待着，挺好。'
+      ]
     }
-  });
+  ];
 
-  /* ---------- 2. 选中视频文件 ---------- */
-  fileInput.addEventListener('change', function (e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
+  var UNLOCK_LOVE = [0, 40, 80];
 
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-    objectUrl = URL.createObjectURL(file);
+  var state = {
+    coin: 20,
+    current: 0,
+    tick: 0,
+    girls: GIRLS.map(function (g, i) {
+      return { love: 0, food: 70, mood: 70, unlocked: i === 0 };
+    })
+  };
 
-    vid.src = objectUrl;
-    vid.load();
+  /* ================= DOM ================= */
+  var $ = function (id) { return document.getElementById(id); };
+  var stageEl   = $('stage');
+  var girlSlot  = $('girlSlot');
+  var bubbleEl  = $('bubble');
+  var coinNum   = $('coinNum');
+  var bottomBar = $('bottomBar');
 
-    startPlayback();
-  });
+  /* ================= SVG 绘制 ================= */
+  function earShape(type, c) {
+    if (type === 'cat') {
+      return '' +
+        '<path d="M64 96 L44 32 L100 62 Z" fill="' + c.hair + '" stroke="' + c.hairDark + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M156 96 L176 32 L120 62 Z" fill="' + c.hair + '" stroke="' + c.hairDark + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M66 86 L56 50 L90 66 Z" fill="#ffc0d4" opacity=".85"/>' +
+        '<path d="M154 86 L164 50 L130 66 Z" fill="#ffc0d4" opacity=".85"/>';
+    }
+    if (type === 'slime') {
+      return '' +
+        '<path d="M110 66 C 104 34, 128 18, 142 34 C 154 48, 136 68, 110 66 Z" fill="' + c.hair + '" opacity=".95"/>' +
+        '<circle cx="130" cy="32" r="6" fill="#ffffff" opacity=".8"/>';
+    }
+    if (type === 'dragon') {
+      return '' +
+        '<path d="M74 82 Q 56 46 72 30 Q 84 22 86 42 Q 82 62 80 82 Z" fill="' + c.horn + '" stroke="' + c.hairDark + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        '<path d="M146 82 Q 164 46 148 30 Q 136 22 134 42 Q 138 62 140 82 Z" fill="' + c.horn + '" stroke="' + c.hairDark + '" stroke-width="2.5" stroke-linejoin="round"/>';
+    }
+    return '';
+  }
 
-  /* ---------- 3. 开始播放（有声） ---------- */
-  function startPlayback() {
-    player.classList.remove('hidden');
-    controls.classList.add('hidden');
-    fallback.classList.add('hidden');
+  function tailShape(type, c) {
+    if (type === 'cat') {
+      return '<path d="M156 250 Q 202 244 208 198 Q 212 168 194 158" ' +
+             'stroke="' + c.tail + '" stroke-width="15" fill="none" stroke-linecap="round" opacity=".95"/>';
+    }
+    if (type === 'dragon') {
+      return '<path d="M150 258 Q 206 268 216 214 Q 222 186 202 176" ' +
+             'stroke="' + c.tail + '" stroke-width="22" fill="none" stroke-linecap="round" opacity=".95"/>' +
+             '<path d="M212 192 L 228 172 L 208 172 Z" fill="' + c.horn + '"/>';
+    }
+    return '<circle cx="36" cy="150" r="7" fill="' + c.tail + '" opacity=".5"/>' +
+           '<circle cx="26" cy="196" r="4.5" fill="' + c.tail + '" opacity=".4"/>' +
+           '<circle cx="186" cy="130" r="6" fill="' + c.tail + '" opacity=".45"/>';
+  }
 
-    // 确保有声音
-    vid.muted  = false;
-    vid.volume = 1;
+  function buildGirlSVG(g) {
+    var c = g.colors;
+    return '' +
+    '<svg viewBox="0 0 220 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet">' +
+      '<defs>' +
+        '<linearGradient id="grad-' + g.id + '" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="' + c.dress + '"/>' +
+          '<stop offset="100%" stop-color="' + c.dressDark + '"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="skin-' + g.id + '" cx="50%" cy="35%" r="72%">' +
+          '<stop offset="0%" stop-color="#ffffff"/>' +
+          '<stop offset="100%" stop-color="' + c.skin + '"/>' +
+        '</radialGradient>' +
+      '</defs>' +
 
-    try { vid.currentTime = 0; } catch (err) {}
+      /* 尾巴 / 装饰 */
+      tailShape(g.ear, c) +
 
-    var p = vid.play();
+      /* 后发 */
+      '<path d="M42 138 Q 40 58 110 56 Q 180 58 178 138 L 188 218 Q 150 200 110 200 Q 70 200 32 218 Z" fill="' + c.hair + '"/>' +
 
-    if (p && typeof p.catch === 'function') {
-      p.catch(function () {
-        // 浏览器拦截了自动播放（常见于 iOS），显示手动播放按钮
-        fallback.classList.remove('hidden');
+      /* 身体 */
+      '<path d="M110 184 Q 72 188 60 244 Q 58 274 110 276 Q 162 274 160 244 Q 148 188 110 184 Z" fill="url(#grad-' + g.id + ')"/>' +
+      '<path d="M92 188 Q 110 204 128 188" stroke="' + c.dressDark + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="110" cy="232" r="7" fill="#ffffff" opacity=".55"/>' +
+
+      /* 脖子 */
+      '<rect x="97" y="164" width="26" height="34" rx="10" fill="' + c.skin + '"/>' +
+
+      /* 头 */
+      '<ellipse cx="110" cy="128" rx="62" ry="58" fill="url(#skin-' + g.id + ')"/>' +
+
+      /* 刘海 */
+      '<path d="M50 116 Q 56 62 110 60 Q 164 62 170 116 Q 150 92 124 96 Q 114 112 104 92 Q 74 92 50 116 Z" fill="' + c.hair + '"/>' +
+      /* 呆毛 */
+      '<path d="M112 60 Q 108 36 128 28" stroke="' + c.hair + '" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+
+      /* 耳朵 / 角 */
+      earShape(g.ear, c) +
+
+      /* 眼睛 */
+      '<ellipse cx="84" cy="140" rx="13" ry="16" fill="#2b2340"/>' +
+      '<ellipse cx="136" cy="140" rx="13" ry="16" fill="#2b2340"/>' +
+      '<circle cx="89" cy="133" r="4.5" fill="#ffffff"/>' +
+      '<circle cx="141" cy="133" r="4.5" fill="#ffffff"/>' +
+      '<circle cx="80" cy="147" r="2.4" fill="#ffffff" opacity=".7"/>' +
+      '<circle cx="132" cy="147" r="2.4" fill="#ffffff" opacity=".7"/>' +
+
+      /* 腮红 */
+      '<ellipse cx="63" cy="158" rx="10" ry="6" fill="#ff9db0" opacity=".55"/>' +
+      '<ellipse cx="157" cy="158" rx="10" ry="6" fill="#ff9db0" opacity=".55"/>' +
+
+      /* 嘴 */
+      '<path d="M103 162 Q 110 171 117 162" stroke="#c9586a" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '</svg>';
+  }
+
+  /* ================= 渲染 ================= */
+  function curGirl()  { return GIRLS[state.current]; }
+  function curState() { return state.girls[state.current]; }
+
+  function renderGirl() {
+    girlSlot.innerHTML = '<div class="breathe">' + buildGirlSVG(curGirl()) + '</div>';
+  }
+
+  function renderBars() {
+    var s = curState();
+    $('barLove').style.width = s.love + '%';
+    $('barFood').style.width = s.food + '%';
+    $('barMood').style.width = s.mood + '%';
+    $('numLove').textContent = Math.round(s.love);
+    $('numFood').textContent = Math.round(s.food);
+    $('numMood').textContent = Math.round(s.mood);
+    $('gName').textContent  = curGirl().name;
+    $('gTitle').textContent = curGirl().title;
+  }
+
+  function renderCoins() { coinNum.textContent = state.coin; }
+
+  function renderBottom() {
+    bottomBar.innerHTML = '';
+    GIRLS.forEach(function (g, i) {
+      var st = state.girls[i];
+      var btn = document.createElement('button');
+      btn.className = 'mg-btn' +
+        (i === state.current ? ' active' : '') +
+        (st.unlocked ? '' : ' locked');
+      btn.innerHTML =
+        '<span class="av">' + (st.unlocked ? g.avatar : '🔒') + '</span>' +
+        '<span>' + (st.unlocked ? g.name : '???') + '</span>';
+
+      btn.addEventListener('click', function () {
+        if (!st.unlocked) {
+          if (i > 0 && state.girls[i - 1].love >= UNLOCK_LOVE[i]) {
+            st.unlocked = true;
+            renderBottom();
+            switchTo(i);
+          } else {
+            showBubble('好感度还不够哦…先好好陪伴前面的伙伴吧～', 2400);
+          }
+          return;
+        }
+        switchTo(i);
       });
+      bottomBar.appendChild(btn);
+    });
+  }
+
+  function switchTo(i) {
+    state.current = i;
+    renderGirl();
+    renderBars();
+    renderBottom();
+    showBubble(curGirl().intro, 2600);
+    pulseStage();
+  }
+
+  /* ================= 气泡 ================= */
+  var bubbleTimer = null;
+  function showBubble(text, ms) {
+    bubbleEl.textContent = text;
+    bubbleEl.style.animation = 'none';
+    void bubbleEl.offsetWidth;
+    bubbleEl.style.animation = 'bubblePop .3s ease';
+    clearTimeout(bubbleTimer);
+    if (ms) {
+      bubbleTimer = setTimeout(function () {
+        bubbleEl.textContent = '「……」';
+      }, ms);
     }
   }
 
-  /* ---------- 4. 手动播放按钮 ---------- */
-  fallback.addEventListener('click', function (e) {
-    e.stopPropagation();
-    fallback.classList.add('hidden');
-    vid.muted  = false;
-    vid.volume = 1;
-    vid.play().catch(function () {});
-  });
-
-  /* ---------- 5. 播放状态监听 ---------- */
-  vid.addEventListener('playing', function () {
-    fallback.classList.add('hidden');
-    controls.classList.add('hidden');
-  });
-
-  vid.addEventListener('ended', function () {
-    controls.classList.remove('hidden');
-  });
-
-  /* ---------- 6. 点画面显示 / 隐藏控制条 ---------- */
-  player.addEventListener('click', function (e) {
-    if (e.target.closest('button')) return;
-    if (vid.ended || vid.paused) {
-      controls.classList.toggle('hidden');
+  /* ================= 粒子特效 ================= */
+  function spawnParticles(emoji, count) {
+    var rect = stageEl.getBoundingClientRect();
+    var cx = rect.width * 0.5;
+    var cy = rect.height * 0.42;
+    for (var i = 0; i < count; i++) {
+      var el = document.createElement('div');
+      el.className = 'particle';
+      el.textContent = emoji;
+      el.style.left = (cx + (Math.random() - 0.5) * 90) + 'px';
+      el.style.top  = (cy + (Math.random() - 0.5) * 50) + 'px';
+      el.style.fontSize = (16 + Math.random() * 14) + 'px';
+      el.style.setProperty('--dx', ((Math.random() - 0.5) * 130) + 'px');
+      stageEl.appendChild(el);
+      (function (node) {
+        setTimeout(function () { node.remove(); }, 1450);
+      })(el);
     }
-  });
+  }
 
-  /* ---------- 7. 重播 ---------- */
-  replayBtn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    controls.classList.add('hidden');
-    startPlayback();
-  });
+  function pulseStage() {
+    girlSlot.classList.remove('bounce');
+    void girlSlot.offsetWidth;
+    girlSlot.classList.add('bounce');
+  }
 
-  /* ---------- 8. 换一个视频 ---------- */
-  reselect.addEventListener('click', function (e) {
-    e.stopPropagation();
-    controls.classList.add('hidden');
-    player.classList.add('hidden');
-    vid.pause();
-    fileInput.value = '';
-    fileInput.click();
-  });
+  /* ================= 工具 ================= */
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function rand(a, b)     { return a + Math.random() * (b - a); }
+  function pick(arr)      { return arr[Math.floor(Math.random() * arr.length)]; }
 
-  /* ---------- 9. 页面切后台时暂停，省电 ---------- */
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden && !vid.paused) {
-      vid.pause();
-      if (!player.classList.contains('hidden')) {
-        controls.classList.remove('hidden');
+  /* ================= 互动逻辑 ================= */
+  var ACT_CD = 420;
+  var lastActAt = 0;
+
+  function canAct() {
+    var now = Date.now();
+    if (now - lastActAt < ACT_CD) return false;
+    lastActAt = now;
+    return true;
+  }
+
+  function doPat() {
+    if (!canAct()) return;
+    var s = curState();
+    s.love = clamp(s.love + rand(2, 4), 0, 100);
+    s.mood = clamp(s.mood + rand(2, 4), 0, 100);
+    showBubble(pick(curGirl().lines), 2400);
+    spawnParticles('💗', 4);
+    pulseStage();
+    renderBars();
+    checkUnlock();
+  }
+
+  function doFeed() {
+    if (!canAct()) return;
+    if (state.coin < 5) {
+      showBubble('🪙 金币不够啦…再等一会儿吧！', 2000);
+      return;
+    }
+    state.coin -= 5;
+    var s = curState();
+    s.food = clamp(s.food + 16, 0, 100);
+    s.mood = clamp(s.mood + 4, 0, 100);
+    s.love = clamp(s.love + 2, 0, 100);
+    showBubble(pick([
+      '好好吃！谢谢你～',
+      '呜哇…这个超棒的！',
+      '唔…还想再来一份…',
+      '嘿嘿，最喜欢你了！'
+    ]), 2400);
+    spawnParticles('🍰', 3);
+    pulseStage();
+    renderBars();
+    renderCoins();
+    checkUnlock();
+  }
+
+  function doTalk() {
+    if (!canAct()) return;
+    var s = curState();
+    s.mood = clamp(s.mood + 5, 0, 100);
+    s.love = clamp(s.love + 1, 0, 100);
+    showBubble(pick(curGirl().lines), 2600);
+    spawnParticles('💬', 2);
+    renderBars();
+    checkUnlock();
+  }
+
+  /* ================= 解锁检测 ================= */
+  function checkUnlock() {
+    var changed = false;
+    for (var i = 1; i < GIRLS.length; i++) {
+      if (!state.girls[i].unlocked &&
+          state.girls[i - 1].love >= UNLOCK_LOVE[i]) {
+        state.girls[i].unlocked = true;
+        changed = true;
+        (function (idx) {
+          setTimeout(function () {
+            showBubble('🎉 新的伙伴「' + GIRLS[idx].name + '」加入了牧场！', 3200);
+          }, 400);
+        })(i);
       }
     }
+    if (changed) renderBottom();
+  }
+
+  /* ================= 主循环 ================= */
+  function tick() {
+    state.tick++;
+
+    state.girls.forEach(function (s) {
+      s.food = clamp(s.food - 0.45, 0, 100);
+      var moodDrop = s.food < 25 ? 0.55 : 0.28;
+      s.mood = clamp(s.mood - moodDrop, 0, 100);
+      if (s.food <= 0) s.love = clamp(s.love - 0.2, 0, 100);
+    });
+
+    if (state.tick % 3 === 0) {
+      state.coin = Math.min(state.coin + 1, 99);
+      renderCoins();
+    }
+
+    renderBars();
+    checkUnlock();
+  }
+
+  /* ================= 事件绑定 ================= */
+  Array.prototype.forEach.call(document.querySelectorAll('.act'), function (btn) {
+    btn.addEventListener('click', function () {
+      var act = btn.dataset.act;
+      if (act === 'pat')  doPat();
+      if (act === 'feed') doFeed();
+      if (act === 'talk') doTalk();
+    });
   });
 
+  /* ================= 启动 ================= */
+  function init() {
+    renderGirl();
+    renderBars();
+    renderCoins();
+    renderBottom();
+    showBubble(GIRLS[0].intro, 3200);
+    setInterval(tick, 1000);
+  }
+
+  init();
 })();
 </script>
 </body>
